@@ -1,0 +1,45 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and ldid
+        run: brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned, device SDK)
+        run: |
+          xcodebuild \
+            -project ImmichFrame.xcodeproj \
+            -scheme ImmichFrame \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA (ldid fake-sign)
+        run: |
+          mkdir -p Payload
+          cp -R "build/Build/Products/Release-iphoneos/ImmichFrame.app" Payload/
+          ldid -S Payload/ImmichFrame.app/ImmichFrame
+          zip -qry ImmichFrame.ipa Payload
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImmichFrame-ipa
+          path: ImmichFrame.ipa
+          retention-days: 30
