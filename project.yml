@@ -12,7 +12,7 @@ settings:
     CODE_SIGNING_REQUIRED: "NO"
     CODE_SIGNING_ALLOWED: "NO"
     TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
@@ -27,6 +27,10 @@ targets:
       properties:
         CFBundleDisplayName: ImmichFrame
         UILaunchScreen: {}
+        # NAS 地址通常是 http://192.168.x.x:8080，iOS 默认 ATS 会拦截纯 http 请求，
+        # 必须放开，否则永远显示“连不上服务器”（错误码 -1022）
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: false
