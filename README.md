@@ -6,12 +6,17 @@
 
 - 全屏 WKWebView 加载 ImmichFrame 服务端网页，黑底、隐藏状态栏
 - 屏幕常亮（前台期间禁止自动锁屏，对应安卓 FLAG_KEEP_SCREEN_ON）
-- 服务端连不上时显示中文报错页，5 秒自动重试（对应安卓 error_page.html）
+- **自愈引擎（v1.1.0）**：
+  - 导航级失败（连不上 / 超时 / 网关 5xx）→ 退避自动重试 5s → 10s → 30s（循环），错误页带"立即重试""打开设置"按钮
+  - **服务器冷启动卡住自愈**：页面已打开但照片接口尚未就绪（HTTP 已通、数据拉不到）时，注入 JS 探针统计页面内请求成败，连续两轮判定失败后自动整页重载，直到服务端恢复——无需再手动刷新
+  - 导航 20 秒无响应主动打断（WKWebView 并不理会 `URLRequest.timeoutInterval`，系统级要等 60 秒才报错）
+  - 网页内容进程被系统回收（老设备内存紧张）→ 3 秒后自动重载，防白屏卡死
 - 每次加载绕过本地缓存（对应安卓 LOAD_NO_CACHE）
 - 认证密钥自动追加 `?authsecret=xxx`（对应安卓 loadSettings）
 - 站外链接交给 Safari 打开（对应安卓 WebViewClient）
 - 深链 `immichframe://open`：拉起/重载页面，供手机上的 launchd 看门狗用 `uiopen immichframe://open` 在 NAS 恢复后自动唤回相框（对应安卓 immichframe://open）
 - 进入设置：相框画面下拉，或双指长按 1 秒（对应安卓下拉手势）
+- Info.plist 放开 ATS，支持 `http://192.168.x.x` 这类明文 NAS 地址
 
 ## 构建（无需 Mac，GitHub Actions 免费云编译）
 
@@ -42,3 +47,14 @@ ssh -i ~/.ssh/nasframe_key mobile@<手机IP> \
 - `Sources/` — Swift 源码（4 个文件，无依赖）
 - `Resources/` — 图标（取自 ImmichFrame 官方 design/AppIcon.png，GPL-3.0）
 - `.github/workflows/build.yml` — macOS runner 云编译流水线
+
+## 更新日志
+
+### v1.1.0
+
+- **修复**：Info.plist 放开 ATS（`NSAllowsArbitraryLoads`），纯 `http://` 的 NAS 地址不再被 iOS 拦截（此前会报错误码 -1022）。
+- **新增**：服务器冷启动自愈——页面已打开但照片接口尚未就绪时，JS 探针统计页面内请求成败，连续两轮失败自动整页重载，不再卡住几分钟等人手动刷新。
+- **新增**：导航失败退避重试 5s → 10s → 30s；网关 5xx（如 nginx 502）按"服务未就绪"处理，不再把网关错误页当相框展示。
+- **新增**：20 秒加载超时主动打断（WKWebView 忽略 `URLRequest.timeoutInterval`，实际要等 60 秒）。
+- **新增**：网页内容进程被系统回收后 3 秒自动重载，防老设备内存紧张白屏。
+- **新增**：错误页"立即重试""打开设置"按钮（WKWebView messageHandler 实现，无第三方依赖）。
